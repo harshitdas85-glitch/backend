@@ -18,6 +18,12 @@ const UserSchema = new Schema({
         minlength:[6,"password should be more than 6"],
         select:false
     },
+    systemUser:{
+        type:Boolean,
+        default:false,
+        immutable:true,
+        select:false
+    }
 },{timestamps:true})
 
 UserSchema.pre('save',async function(next){

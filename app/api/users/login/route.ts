@@ -1,5 +1,7 @@
 import { NextResponse,NextRequest } from "next/server";
 import { Connect } from "@/config/mongodb";
+import dns from "dns"
+dns.setServers(['8.8.8.8', '8.8.4.4']);
 import UserModel from "@/models/user.model";
 import { createToken } from "@/helpers/token";
 import { cookies } from "next/headers";

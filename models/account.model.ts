@@ -1,6 +1,7 @@
 import { timeStamp } from "console"
 import mongoose from "mongoose"
 import { Schema } from "mongoose"
+import { LegderModel } from "./Ledger.model"
 const AccountSchema = new Schema({
 user:{
     type: mongoose.Schema.Types.ObjectId,
@@ -23,6 +24,41 @@ currency:{
 
 },{timestamps:true})
 AccountSchema.index({user:1,status:1})
-
+AccountSchema.methods.getBalance = async function(){
+    const balanceData = await LegderModel.aggregate([
+       { $match :{account: this._id}},
+       {$group :{
+        _id:null,
+        debit:{
+        $sum:{
+            $cond:[
+           {$eq:["$type","Debit"]},
+           "$amount",
+           0
+            ]
+        }
+        },
+        credit:{
+             $sum:{
+            $cond:[
+           {$eq:["$type","Credit"]},
+           "$amount",
+           0
+            ]
+        }
+        }
+       }},
+       {
+        $project:{
+            _id:0,
+            balance:{ $subtract:["$credit","debit"]}
+        }
+       }
+    ])
+    if(balanceData.length === 0){
+        return 0
+    }
+    return balanceData[0].balance
+}
 const accountModel = mongoose.models.accountModel ||  mongoose.model("accountModel",AccountSchema)
 export default accountModel
