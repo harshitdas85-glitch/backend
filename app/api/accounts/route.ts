@@ -16,8 +16,10 @@ export async function POST(request: NextRequest) {
     let body = {};
     try {
       body = await request.json();
+    
+      
     } catch {
-      body = {}; // tolerate empty body
+      body = {}; 
     }
 
     const userId = request.headers.get("x-user-id");
@@ -29,7 +31,7 @@ export async function POST(request: NextRequest) {
     }
     const check = await accountModel.findOne({user : userId})
 if(check){
-     console.log("this one")
+   
     return NextResponse.json({success:true,check})
 }
     const account = await accountModel.create({
@@ -45,4 +47,15 @@ if(check){
       { status: 500 }
     );
   }
+}
+export async function GET(request:NextRequest){
+    const userId = request.headers.get("x-user-id");
+    if (!userId) {
+      return NextResponse.json(
+        { success: false, error: "Missing x-user-id header" },
+        { status: 400 }
+      );
+    }
+    const accounts = await accountModel.find({user:userId})
+     return  NextResponse.json({accounts})
 }

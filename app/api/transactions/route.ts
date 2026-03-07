@@ -14,6 +14,7 @@ export async function POST(request : NextRequest){
             message:"Some fields are absent"
         },{status:400})
     }
+    
     const fromUseraccount = await accountModel.findOne({
         _id:from,
     })
@@ -21,6 +22,8 @@ export async function POST(request : NextRequest){
         _id:to,
 
     })
+    console.log(from)
+    console.log(to)
     if(!fromUseraccount || !toUserAccount){
         return NextResponse.json({
             message: "Invalid fromaccount or toccount"
@@ -41,9 +44,9 @@ export async function POST(request : NextRequest){
        return  NextResponse.json({message:"transaction was Reversed"},{status:500})
     }
    }
-   if(from.status !== "Active" || to.status !== 'Active'){
-    return NextResponse.json({message:"Both from and to accounts should be active"},{status:400})
-   }
+//    if(from.status !== "Active" || to.status !== 'Active'){
+//     return NextResponse.json({message:"Both from and to accounts should be active"},{status:400})
+//    }
 
    const balance = await fromUseraccount.getBalance()
 
@@ -60,14 +63,21 @@ export async function POST(request : NextRequest){
         amount,
         idempotencyKey,
         status: "Pending"
-    },{session })
-  const debitLedgerEntry = await LegderModel.create({
+    })
+  const debitLedgerEntry = await LegderModel.create([{
     account:from,
+    amount:amount,
+    transaction:transaction._id,
+    type: "Debit"
+
+  }],{session})
+    const creditLedgerEntry = await LegderModel.create([{
+    account:to,
     amount:amount,
     transaction:transaction._id,
     type: "Credit"
 
-  },{session})
+  }],{session})
   transaction.status = "Completed"
   await transaction.save({session})
   await session.commitTransaction()

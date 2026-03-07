@@ -13,7 +13,8 @@ status:{
     type:String,
  enum:{
     values:["Active","Frozen","Closed"],
-    message:"Status can be Active, Frozen or Closed"
+    message:"Status can be Active, Frozen or Closed",
+    default:"Active"
  }
 },
 currency:{
@@ -24,41 +25,43 @@ currency:{
 
 },{timestamps:true})
 AccountSchema.index({user:1,status:1})
-AccountSchema.methods.getBalance = async function(){
-    const balanceData = await LegderModel.aggregate([
-       { $match :{account: this._id}},
-       {$group :{
-        _id:null,
-        debit:{
-        $sum:{
-            $cond:[
-           {$eq:["$type","Debit"]},
-           "$amount",
-           0
+AccountSchema.methods.getBalance = async function() {
+  const balanceData = await LedgerModel.aggregate([
+    { 
+      $match: { account: this._id } 
+    },
+    {
+      $group: {
+        _id: null,
+        debit: {
+          $sum: {
+            $cond: [
+              { $eq: ["$type", "Debit"] },
+              { $toDouble: "$amount" }, // <--- Convert to number here
+              0
             ]
-        }
+          }
         },
-        credit:{
-             $sum:{
-            $cond:[
-           {$eq:["$type","Credit"]},
-           "$amount",
-           0
+        credit: {
+          $sum: {
+            $cond: [
+              { $eq: ["$type", "Credit"] },
+              { $toDouble: "$amount" }, // <--- Convert to number here
+              0
             ]
+          }
         }
-        }
-       }},
-       {
-        $project:{
-            _id:0,
-            balance:{ $subtract:["$credit","debit"]}
-        }
-       }
-    ])
-    if(balanceData.length === 0){
-        return 0
+      }
+    },
+    {
+      $project: {
+        _id: 0,
+        balance: { $subtract: ["$credit", "$debit"] }
+      }
     }
-    return balanceData[0].balance
-}
+  ]);
+
+  return balanceData.length > 0 ? balanceData[0].balance : 0;
+};
 const accountModel = mongoose.models.accountModel ||  mongoose.model("accountModel",AccountSchema)
 export default accountModel

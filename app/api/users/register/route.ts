@@ -7,11 +7,11 @@ import jwt from "jsonwebtoken"
 import UserModel from "@/models/user.model";
 import { cookies } from "next/headers";
 
+await Connect()
 
 
 
 export async function POST(request :NextRequest){
-    await Connect()
 try{
    const req = await request.json()
    const {name,email,password} = req
@@ -24,7 +24,7 @@ try{
     NextResponse.json({error:"Email Exists"},{status:404})
    }
    const user = await UserModel.create({
-    name:name,email:email,password:password
+    name:name,email:email,password:password,systemUser:false
    })
 const token = jwt.sign({_id:user._id},process.env.JWT_TOKEN!,{expiresIn:"3d"})
 const cookie = cookies()
